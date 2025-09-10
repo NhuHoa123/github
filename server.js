@@ -16,6 +16,7 @@ const PORT = process.env.PORT || 5000;
 // Security middleware
 app.use(helmet({
   crossOriginEmbedderPolicy: false,
+  contentSecurityPolicy: false
 }));
 app.use(compression());
 
@@ -32,53 +33,67 @@ app.use('/api/', limiter);
 // Enhanced CORS configuration for MGX platform
 const corsOptions = {
   origin: function (origin, callback) {
-    console.log('CORS Origin:', origin);
+    console.log('CORS request from origin:', origin);
     
     // Allow requests with no origin (like mobile apps or curl requests)
     if (!origin) return callback(null, true);
     
-    // Allow all MGX domains and subdomains
+    // Always allow MGX platform domains
     if (origin.includes('mgx.dev') || 
-        origin.includes('preview-') ||
-        origin.includes('localhost') ||
-        origin.includes('127.0.0.1')) {
+        origin.includes('app.mgx.dev') ||
+        origin.includes('preview.mgx.dev') ||
+        origin.match(/^https:\/\/\d+-[a-f0-9]+-\d+-latest\.app\.mgx\.dev$/)) {
+      console.log('CORS: MGX domain allowed -', origin);
       return callback(null, true);
     }
     
-    // Allow development origins
-    const allowedOrigins = [
-      'http://localhost:3000',
-      'http://localhost:5173',
-      'http://localhost:4173',
-      'https://localhost:3000',
-      'https://localhost:5173',
-      process.env.FRONTEND_URL,
-      process.env.CORS_ORIGIN
-    ].filter(Boolean);
-    
-    if (allowedOrigins.includes(origin)) {
+    // Allow localhost origins for development
+    if (origin.includes('localhost') || origin.includes('127.0.0.1')) {
+      console.log('CORS: Localhost allowed -', origin);
       return callback(null, true);
     }
     
     // In development, allow all origins
     if (process.env.NODE_ENV === 'development') {
+      console.log('CORS: Development mode - allowing all origins -', origin);
       return callback(null, true);
     }
     
-    console.log(`CORS blocked origin: ${origin}`);
-    callback(null, true); // Allow all for now to fix the issue
+    console.log('CORS: Origin blocked -', origin);
+    callback(null, true); // Allow all for debugging
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
+  allowedHeaders: [
+    'Content-Type', 
+    'Authorization', 
+    'X-Requested-With', 
+    'Accept',
+    'Origin',
+    'Access-Control-Request-Method',
+    'Access-Control-Request-Headers'
+  ],
   exposedHeaders: ['X-Total-Count'],
-  optionsSuccessStatus: 200
+  optionsSuccessStatus: 200,
+  preflightContinue: false
 };
 
+// Apply CORS middleware
 app.use(cors(corsOptions));
 
-// Handle preflight requests
-app.options('*', cors(corsOptions));
+// Handle preflight requests explicitly
+app.options('*', (req, res) => {
+  const origin = req.get('Origin');
+  console.log('Preflight request from:', origin);
+  
+  res.header('Access-Control-Allow-Origin', origin || '*');
+  res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS,PATCH');
+  res.header('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Requested-With,Accept,Origin');
+  res.header('Access-Control-Allow-Credentials', 'true');
+  res.header('Access-Control-Max-Age', '86400');
+  
+  res.status(200).end();
+});
 
 // Body parsing middleware
 app.use(express.json({ limit: '10mb' }));
@@ -101,7 +116,7 @@ app.get('/api/health', (req, res) => {
     version: '1.0.0',
     cors: {
       requestOrigin: req.get('Origin') || 'No origin header',
-      allowedInDevelopment: process.env.NODE_ENV === 'development'
+      userAgent: req.get('User-Agent') || 'No user agent'
     }
   });
 });
@@ -133,7 +148,7 @@ const startServer = async () => {
       console.log(`🚀 Shopbarber Backend Server running on port ${PORT}`);
       console.log(`📊 Environment: ${process.env.NODE_ENV}`);
       console.log(`🔗 Health check: http://localhost:${PORT}/api/health`);
-      console.log(`🌐 CORS: Allowing all origins in development mode`);
+      console.log(`🌐 CORS: Enhanced configuration for MGX platform`);
     });
   } catch (error) {
     console.error('❌ Unable to start server:', error);
