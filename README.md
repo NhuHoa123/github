@@ -1,155 +1,239 @@
-# ShopBarber Backend API
+# Barbershop Management System
+
+A full-stack barbershop management system built with React frontend and Node.js backend, integrated with SQL Server database.
+
+## 🚀 Features
+
+- **Service Management**: Create, read, update, delete barbershop services
+- **Barber Management**: Manage barber profiles and specialties
+- **Booking System**: Schedule appointments with barbers
+- **User Authentication**: Secure login and registration
+- **Real-time Data Sync**: Frontend and backend data synchronization
+- **CORS Support**: Cross-origin requests for MGX platform integration
+
+## 🛠 Tech Stack
+
+### Backend
+- **Node.js** with Express.js
+- **SQL Server** database with Sequelize ORM
+- **JWT** authentication
+- **CORS** enabled for cross-origin requests
+- **Rate limiting** and security middleware
+
+### Frontend
+- **React** with TypeScript
+- **Shadcn/ui** component library
+- **Tailwind CSS** for styling
+- **Vite** for build tooling
+- **React Router** for navigation
+
+## 📁 Project Structure
+
+```
+/workspace/
+├── server.js                 # Backend server entry point
+├── package.json              # Backend dependencies
+├── .env                      # Environment variables
+├── src/                      # Backend source code
+│   ├── controllers/          # API controllers
+│   ├── models/              # Database models
+│   ├── routes/              # API routes
+│   ├── middleware/          # Custom middleware
+│   └── services/            # Business logic
+└── shadcn-ui/               # Frontend React app
+    ├── src/
+    │   ├── components/      # React components
+    │   ├── pages/           # Page components
+    │   ├── lib/             # Utilities and API client
+    │   └── hooks/           # Custom React hooks
+    ├── package.json         # Frontend dependencies
+    └── vite.config.ts       # Vite configuration
+```
 
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js >= 16.0.0
-- SQL Server (2012 or later)
+- Node.js (v16 or higher)
+- SQL Server database
+- Git
 
-### Installation & Setup
+### Backend Setup
 
-1. **Clone and install dependencies:**
-```bash
-git clone <repository-url>
-cd shopbarber-backend
-npm install
-```
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/NhuHoa123/github.git
+   cd github
+   ```
 
-2. **Environment Configuration:**
-Create `.env` file (already configured for development):
-```env
-NODE_ENV=development
-PORT=5000
-DB_HOST=202.55.135.42
-DB_PORT=1433
-DB_NAME=ShopBarber
-DB_USER=sa
-DB_PASSWORD=123456789
-JWT_SECRET=your-super-secret-jwt-key-here-make-it-long-and-secure
-JWT_EXPIRE=7d
-```
+2. **Install backend dependencies**
+   ```bash
+   npm install
+   ```
 
-3. **Start the server:**
-```bash
-# Development mode with auto-reload
-npm run dev
+3. **Configure environment variables**
+   Create a `.env` file in the root directory:
+   ```env
+   # Database Configuration
+   DB_HOST=your_sql_server_host
+   DB_PORT=1433
+   DB_NAME=your_database_name
+   DB_USER=your_username
+   DB_PASSWORD=your_password
+   
+   # Server Configuration
+   PORT=5000
+   NODE_ENV=development
+   
+   # JWT Configuration
+   JWT_SECRET=your_jwt_secret_key
+   JWT_EXPIRE=30d
+   
+   # Rate Limiting
+   RATE_LIMIT_WINDOW_MS=900000
+   RATE_LIMIT_MAX_REQUESTS=100
+   ```
 
-# Production mode
-npm start
-```
+4. **Start the backend server**
+   ```bash
+   npm start
+   ```
+   Server will run on `http://localhost:5000`
 
-4. **Create sample data (optional):**
-```bash
-npm run seed
-```
+### Frontend Setup
 
-## ✅ Health Check
-- **Server**: http://localhost:5000/api/health
-- **API Documentation**: http://localhost:5000/api/
+1. **Navigate to frontend directory**
+   ```bash
+   cd shadcn-ui
+   ```
 
-## 🔑 Test Accounts
-- **Admin**: admin@shopbarber.com / admin123456
-- **Customer**: customer@example.com / customer123
+2. **Install frontend dependencies**
+   ```bash
+   pnpm install
+   ```
 
-## 📊 API Endpoints
+3. **Start the development server**
+   ```bash
+   pnpm run dev
+   ```
+   Frontend will run on `http://localhost:3002`
 
-### Authentication
-- `POST /api/auth/register` - Register new user
-- `POST /api/auth/login` - Login user
-- `GET /api/auth/profile` - Get user profile
-- `PUT /api/auth/profile` - Update profile
-- `PUT /api/auth/change-password` - Change password
+## 🔧 API Endpoints
+
+### Health Check
+- `GET /api/health` - Check API status
 
 ### Services
 - `GET /api/services` - Get all services
-- `GET /api/services/active` - Get active services
-- `GET /api/services/popular` - Get popular services
-- `GET /api/services/categories` - Get service categories
-- `POST /api/services` - Create service (Admin)
-- `PUT /api/services/:id` - Update service (Admin)
-- `DELETE /api/services/:id` - Delete service (Admin)
+- `POST /api/services` - Create new service
+- `GET /api/services/:id` - Get service by ID
+- `PUT /api/services/:id` - Update service
+- `DELETE /api/services/:id` - Delete service
+
+### Authentication
+- `POST /api/auth/register` - Register new user
+- `POST /api/auth/login` - User login
+- `POST /api/auth/logout` - User logout
 
 ### Barbers
 - `GET /api/barbers` - Get all barbers
-- `GET /api/barbers/active` - Get active barbers
-- `GET /api/barbers/available` - Get available barbers
-- `POST /api/barbers` - Create barber (Admin)
-- `PUT /api/barbers/:id` - Update barber (Admin)
-- `DELETE /api/barbers/:id` - Delete barber (Admin)
+- `POST /api/barbers` - Create new barber
+- `GET /api/barbers/:id` - Get barber by ID
+- `PUT /api/barbers/:id` - Update barber
+- `DELETE /api/barbers/:id` - Delete barber
 
 ### Bookings
-- `GET /api/bookings` - Get bookings
-- `POST /api/bookings` - Create booking
-- `GET /api/bookings/:id` - Get booking details
+- `GET /api/bookings` - Get all bookings
+- `POST /api/bookings` - Create new booking
+- `GET /api/bookings/:id` - Get booking by ID
 - `PUT /api/bookings/:id` - Update booking
-- `PATCH /api/bookings/:id/cancel` - Cancel booking
-- `PATCH /api/bookings/:id/confirm` - Confirm booking (Admin)
-- `PATCH /api/bookings/:id/complete` - Complete booking (Admin)
-- `GET /api/bookings/available-slots` - Get available time slots
-- `GET /api/bookings/barber/:barberId/schedule` - Get barber schedule
+- `DELETE /api/bookings/:id` - Cancel booking
 
-## 🛠️ Development
+## 🌐 CORS Configuration
 
-### Scripts
-```bash
-npm run dev      # Start development server
-npm start        # Start production server
-npm run seed     # Create sample data
-npm test         # Run tests
-```
+The backend is configured to allow requests from:
+- `http://localhost:3000-3002` (local development)
+- `https://*.app.mgx.dev` (MGX platform)
+- `https://*.mgx.dev` (MGX domains)
 
-### Database Models
-- **Users** - Authentication and user management
-- **Services** - Barbershop services
-- **Barbers** - Barber profiles and schedules
-- **Bookings** - Appointment bookings
-- **Customers** - Customer management and loyalty
+## 🗄 Database Schema
 
-### Features
-- ✅ JWT Authentication
-- ✅ Role-based access control (Admin, Customer)
-- ✅ Service management
-- ✅ Barber scheduling
-- ✅ Booking system with time slot validation
-- ✅ Customer loyalty program
-- ✅ RESTful API design
-- ✅ Input validation
-- ✅ Error handling
-- ✅ SQL Server integration
+### Users Table
+- id (UUID, Primary Key)
+- name (String)
+- email (String, Unique)
+- password (String, Hashed)
+- phone (String)
+- role (Enum: 'customer', 'barber', 'admin')
 
-## 🔧 Troubleshooting
+### Services Table
+- id (UUID, Primary Key)
+- name (String)
+- description (Text)
+- price (Decimal)
+- duration (Integer, minutes)
+- category (String)
 
-### Common Issues
+### Barbers Table
+- id (UUID, Primary Key)
+- name (String)
+- email (String)
+- phone (String)
+- specialties (JSON Array)
+- experience (Integer, years)
+- bio (Text)
+- avatar (String, URL)
 
-1. **Database Connection Error**
-   - Check SQL Server is running
-   - Verify connection credentials in `.env`
-   - Ensure database `ShopBarber` exists
+### Bookings Table
+- id (UUID, Primary Key)
+- barberId (UUID, Foreign Key)
+- serviceId (UUID, Foreign Key)
+- customerId (UUID, Foreign Key)
+- appointmentDate (Date)
+- appointmentTime (Time)
+- status (Enum: 'pending', 'confirmed', 'completed', 'cancelled')
+- notes (Text)
 
-2. **Port Already in Use**
+## 🧪 Testing
+
+### Test API Integration
+Visit the test page at `/test-api` to:
+- Test API connection
+- Add new services
+- View existing services
+- Delete services
+- Monitor real-time data synchronization
+
+## 🚀 Deployment
+
+### Backend Deployment
+1. Set production environment variables
+2. Configure production database
+3. Deploy to your preferred hosting service (Heroku, AWS, etc.)
+
+### Frontend Deployment
+1. Build the production version:
    ```bash
-   pkill -f "node server.js"
-   npm run dev
+   cd shadcn-ui
+   pnpm run build
    ```
+2. Deploy the `dist` folder to your hosting service
 
-3. **Sample Data Creation Error**
-   - Run `npm run seed` to create sample data safely
-   - Check for existing data before creating new records
+## 🤝 Contributing
 
-### SQL Server 2012 Compatibility
-- Uses Sequelize 6.32.1 for compatibility
-- Deprecation warnings are normal and don't affect functionality
-- All features tested and working on SQL Server 2012
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature-name`
+3. Commit your changes: `git commit -m 'Add some feature'`
+4. Push to the branch: `git push origin feature-name`
+5. Submit a pull request
 
-## 📈 Production Deployment
+## 📝 License
 
-1. Set `NODE_ENV=production` in `.env`
-2. Update database credentials for production
-3. Use process manager like PM2:
-```bash
-npm install -g pm2
-pm2 start server.js --name shopbarber-api
-```
+This project is licensed under the MIT License.
 
-## 🤝 Support
-For issues or questions, please check the API documentation at `/api/` endpoint when server is running.
+## 🆘 Support
+
+For support and questions, please open an issue in the GitHub repository.
+
+---
+
+**Built with ❤️ using MGX Platform**
