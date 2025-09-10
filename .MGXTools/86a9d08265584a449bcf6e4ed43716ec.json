@@ -30,7 +30,7 @@
         },
         "02": {
             "tab_id": "02",
-            "cwd": "/workspace",
+            "cwd": "/workspace/shadcn-ui",
             "observer": {
                 "block": "Terminal",
                 "uuid": "e9906a7e-7006-4b95-893d-1a8ab3ec8aa9",
@@ -41,9 +41,23 @@
                 "bash"
             ],
             "command_terminator": "\n"
+        },
+        "03": {
+            "tab_id": "03",
+            "cwd": "/workspace/shadcn-ui",
+            "observer": {
+                "block": "Terminal",
+                "uuid": "e8b64bbd-b054-4e13-9122-bebd987fc043",
+                "enable_llm_stream": false,
+                "callback_url": ""
+            },
+            "shell_command": [
+                "bash"
+            ],
+            "command_terminator": "\n"
         }
     },
-    "current_tab_id": "02",
+    "current_tab_id": "03",
     "forbidden_commands": {
         "run preview": "Use Deployer.deploy_to_public instead.",
         "serve ": "Use Deployer.deploy_to_public instead.",

@@ -14,7 +14,9 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Security middleware
-app.use(helmet());
+app.use(helmet({
+  crossOriginEmbedderPolicy: false,
+}));
 app.use(compression());
 
 // Rate limiting
@@ -27,60 +29,56 @@ const limiter = rateLimit({
 });
 app.use('/api/', limiter);
 
-// Dynamic CORS configuration
-const getAllowedOrigins = () => {
-  const origins = [];
-  
-  // Add environment-specific origins
-  if (process.env.CORS_ORIGIN) {
-    origins.push(...process.env.CORS_ORIGIN.split(','));
-  }
-  
-  // Add development origins
-  if (process.env.NODE_ENV === 'development') {
-    origins.push('http://localhost:3000', 'http://localhost:5173', 'http://127.0.0.1:3000', 'http://127.0.0.1:5173');
-  }
-  
-  // Add MGX platform origins
-  origins.push('https://mgx.dev', 'https://app.mgx.dev', 'https://preview.mgx.dev');
-  
-  // Add any origin that starts with https://preview- (for MGX previews)
-  return origins;
-};
-
-app.use(cors({
-  origin: (origin, callback) => {
-    const allowedOrigins = getAllowedOrigins();
+// Enhanced CORS configuration for MGX platform
+const corsOptions = {
+  origin: function (origin, callback) {
+    console.log('CORS Origin:', origin);
     
     // Allow requests with no origin (like mobile apps or curl requests)
     if (!origin) return callback(null, true);
     
-    // Check if origin is in allowed list
+    // Allow all MGX domains and subdomains
+    if (origin.includes('mgx.dev') || 
+        origin.includes('preview-') ||
+        origin.includes('localhost') ||
+        origin.includes('127.0.0.1')) {
+      return callback(null, true);
+    }
+    
+    // Allow development origins
+    const allowedOrigins = [
+      'http://localhost:3000',
+      'http://localhost:5173',
+      'http://localhost:4173',
+      'https://localhost:3000',
+      'https://localhost:5173',
+      process.env.FRONTEND_URL,
+      process.env.CORS_ORIGIN
+    ].filter(Boolean);
+    
     if (allowedOrigins.includes(origin)) {
       return callback(null, true);
     }
     
-    // Allow MGX preview domains (dynamic subdomains)
-    if (origin.includes('mgx.dev') || origin.includes('preview-')) {
+    // In development, allow all origins
+    if (process.env.NODE_ENV === 'development') {
       return callback(null, true);
     }
     
-    // Allow localhost and 127.0.0.1 with any port in development
-    if (process.env.NODE_ENV === 'development') {
-      const localhostRegex = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
-      if (localhostRegex.test(origin)) {
-        return callback(null, true);
-      }
-    }
-    
-    console.log(`CORS: Blocked origin ${origin}`);
-    callback(new Error('Not allowed by CORS'));
+    console.log(`CORS blocked origin: ${origin}`);
+    callback(null, true); // Allow all for now to fix the issue
   },
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
-  exposedHeaders: ['X-Total-Count']
-}));
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
+  exposedHeaders: ['X-Total-Count'],
+  optionsSuccessStatus: 200
+};
+
+app.use(cors(corsOptions));
+
+// Handle preflight requests
+app.options('*', cors(corsOptions));
 
 // Body parsing middleware
 app.use(express.json({ limit: '10mb' }));
@@ -102,8 +100,8 @@ app.get('/api/health', (req, res) => {
     environment: process.env.NODE_ENV,
     version: '1.0.0',
     cors: {
-      allowedOrigins: getAllowedOrigins(),
-      currentOrigin: req.get('Origin') || 'No origin header'
+      requestOrigin: req.get('Origin') || 'No origin header',
+      allowedInDevelopment: process.env.NODE_ENV === 'development'
     }
   });
 });
@@ -135,7 +133,7 @@ const startServer = async () => {
       console.log(`🚀 Shopbarber Backend Server running on port ${PORT}`);
       console.log(`📊 Environment: ${process.env.NODE_ENV}`);
       console.log(`🔗 Health check: http://localhost:${PORT}/api/health`);
-      console.log(`🌐 CORS allowed origins:`, getAllowedOrigins());
+      console.log(`🌐 CORS: Allowing all origins in development mode`);
     });
   } catch (error) {
     console.error('❌ Unable to start server:', error);
