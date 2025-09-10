@@ -16,4 +16,13 @@ export default defineConfig(({ mode }) => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  server: {
+    port: 3000,
+    host: true,
+    cors: true
+  },
+  preview: {
+    port: 3000,
+    host: true
+  }
 }));

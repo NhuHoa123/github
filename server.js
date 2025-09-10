@@ -11,7 +11,7 @@ const routes = require('./src/routes');
 const { errorHandler, notFound } = require('./src/middleware/errorMiddleware');
 
 const app = express();
-const PORT = process.env.PORT || 3000; // Changed to port 3000
+const PORT = process.env.PORT || 5000; // Backend on port 5000
 
 // Security middleware
 app.use(helmet({
