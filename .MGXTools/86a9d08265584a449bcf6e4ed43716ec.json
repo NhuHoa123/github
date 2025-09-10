@@ -69,9 +69,23 @@
                 "bash"
             ],
             "command_terminator": "\n"
+        },
+        "05": {
+            "tab_id": "05",
+            "cwd": "/workspace",
+            "observer": {
+                "block": "Terminal",
+                "uuid": "bca3a64b-1e52-49d2-af76-625e4e04c3dd",
+                "enable_llm_stream": false,
+                "callback_url": ""
+            },
+            "shell_command": [
+                "bash"
+            ],
+            "command_terminator": "\n"
         }
     },
-    "current_tab_id": "04",
+    "current_tab_id": "05",
     "forbidden_commands": {
         "run preview": "Use Deployer.deploy_to_public instead.",
         "serve ": "Use Deployer.deploy_to_public instead.",

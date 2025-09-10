@@ -11,7 +11,7 @@ const routes = require('./src/routes');
 const { errorHandler, notFound } = require('./src/middleware/errorMiddleware');
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 3000; // Changed to port 3000
 
 // Security middleware
 app.use(helmet({
@@ -30,68 +30,21 @@ const limiter = rateLimit({
 });
 app.use('/api/', limiter);
 
-// Enhanced CORS configuration for MGX platform
-const corsOptions = {
-  origin: function (origin, callback) {
-    console.log('CORS request from origin:', origin);
-    
-    // Allow requests with no origin (like mobile apps or curl requests)
-    if (!origin) return callback(null, true);
-    
-    // Always allow MGX platform domains
-    if (origin.includes('mgx.dev') || 
-        origin.includes('app.mgx.dev') ||
-        origin.includes('preview.mgx.dev') ||
-        origin.match(/^https:\/\/\d+-[a-f0-9]+-\d+-latest\.app\.mgx\.dev$/)) {
-      console.log('CORS: MGX domain allowed -', origin);
-      return callback(null, true);
-    }
-    
-    // Allow localhost origins for development
-    if (origin.includes('localhost') || origin.includes('127.0.0.1')) {
-      console.log('CORS: Localhost allowed -', origin);
-      return callback(null, true);
-    }
-    
-    // In development, allow all origins
-    if (process.env.NODE_ENV === 'development') {
-      console.log('CORS: Development mode - allowing all origins -', origin);
-      return callback(null, true);
-    }
-    
-    console.log('CORS: Origin blocked -', origin);
-    callback(null, true); // Allow all for debugging
-  },
-  credentials: true,
+// Simplified CORS configuration - allow all origins
+app.use(cors({
+  origin: '*',
+  credentials: false,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-  allowedHeaders: [
-    'Content-Type', 
-    'Authorization', 
-    'X-Requested-With', 
-    'Accept',
-    'Origin',
-    'Access-Control-Request-Method',
-    'Access-Control-Request-Headers'
-  ],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
   exposedHeaders: ['X-Total-Count'],
-  optionsSuccessStatus: 200,
-  preflightContinue: false
-};
+  optionsSuccessStatus: 200
+}));
 
-// Apply CORS middleware
-app.use(cors(corsOptions));
-
-// Handle preflight requests explicitly
+// Handle all preflight requests
 app.options('*', (req, res) => {
-  const origin = req.get('Origin');
-  console.log('Preflight request from:', origin);
-  
-  res.header('Access-Control-Allow-Origin', origin || '*');
-  res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS,PATCH');
-  res.header('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Requested-With,Accept,Origin');
-  res.header('Access-Control-Allow-Credentials', 'true');
-  res.header('Access-Control-Max-Age', '86400');
-  
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS,PATCH');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, Accept, Origin');
   res.status(200).end();
 });
 
@@ -108,12 +61,14 @@ if (process.env.NODE_ENV === 'development') {
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
+  res.header('Access-Control-Allow-Origin', '*');
   res.status(200).json({
     success: true,
     message: 'Shopbarber API is running successfully',
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV,
     version: '1.0.0',
+    port: PORT,
     cors: {
       requestOrigin: req.get('Origin') || 'No origin header',
       userAgent: req.get('User-Agent') || 'No user agent'
@@ -144,11 +99,12 @@ const startServer = async () => {
     }
 
     // Start server
-    app.listen(PORT, () => {
+    app.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 Shopbarber Backend Server running on port ${PORT}`);
       console.log(`📊 Environment: ${process.env.NODE_ENV}`);
       console.log(`🔗 Health check: http://localhost:${PORT}/api/health`);
-      console.log(`🌐 CORS: Enhanced configuration for MGX platform`);
+      console.log(`🌐 CORS: Allowing all origins (*)`);
+      console.log(`🌍 Server accessible from external domains`);
     });
   } catch (error) {
     console.error('❌ Unable to start server:', error);
