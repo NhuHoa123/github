@@ -27,12 +27,59 @@ const limiter = rateLimit({
 });
 app.use('/api/', limiter);
 
-// CORS configuration
+// Dynamic CORS configuration
+const getAllowedOrigins = () => {
+  const origins = [];
+  
+  // Add environment-specific origins
+  if (process.env.CORS_ORIGIN) {
+    origins.push(...process.env.CORS_ORIGIN.split(','));
+  }
+  
+  // Add development origins
+  if (process.env.NODE_ENV === 'development') {
+    origins.push('http://localhost:3000', 'http://localhost:5173', 'http://127.0.0.1:3000', 'http://127.0.0.1:5173');
+  }
+  
+  // Add MGX platform origins
+  origins.push('https://mgx.dev', 'https://app.mgx.dev', 'https://preview.mgx.dev');
+  
+  // Add any origin that starts with https://preview- (for MGX previews)
+  return origins;
+};
+
 app.use(cors({
-  origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+  origin: (origin, callback) => {
+    const allowedOrigins = getAllowedOrigins();
+    
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) return callback(null, true);
+    
+    // Check if origin is in allowed list
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    
+    // Allow MGX preview domains (dynamic subdomains)
+    if (origin.includes('mgx.dev') || origin.includes('preview-')) {
+      return callback(null, true);
+    }
+    
+    // Allow localhost and 127.0.0.1 with any port in development
+    if (process.env.NODE_ENV === 'development') {
+      const localhostRegex = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+      if (localhostRegex.test(origin)) {
+        return callback(null, true);
+      }
+    }
+    
+    console.log(`CORS: Blocked origin ${origin}`);
+    callback(new Error('Not allowed by CORS'));
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  exposedHeaders: ['X-Total-Count']
 }));
 
 // Body parsing middleware
@@ -53,7 +100,11 @@ app.get('/api/health', (req, res) => {
     message: 'Shopbarber API is running successfully',
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV,
-    version: '1.0.0'
+    version: '1.0.0',
+    cors: {
+      allowedOrigins: getAllowedOrigins(),
+      currentOrigin: req.get('Origin') || 'No origin header'
+    }
   });
 });
 
@@ -84,6 +135,7 @@ const startServer = async () => {
       console.log(`🚀 Shopbarber Backend Server running on port ${PORT}`);
       console.log(`📊 Environment: ${process.env.NODE_ENV}`);
       console.log(`🔗 Health check: http://localhost:${PORT}/api/health`);
+      console.log(`🌐 CORS allowed origins:`, getAllowedOrigins());
     });
   } catch (error) {
     console.error('❌ Unable to start server:', error);

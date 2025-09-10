@@ -16,7 +16,7 @@
         },
         "01": {
             "tab_id": "01",
-            "cwd": "/workspace/shadcn-ui",
+            "cwd": "/workspace",
             "observer": {
                 "block": "Terminal",
                 "uuid": "c1edf04f-920f-48fd-a027-ccc95b46bd8a",
