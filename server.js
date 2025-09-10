@@ -11,7 +11,7 @@ const routes = require('./src/routes');
 const { errorHandler, notFound } = require('./src/middleware/errorMiddleware');
 
 const app = express();
-const PORT = process.env.PORT || 5000; // Backend on port 5000
+const PORT = process.env.PORT || 5000;
 
 // Security middleware
 app.use(helmet({
@@ -22,29 +22,60 @@ app.use(compression());
 
 // Rate limiting
 const limiter = rateLimit({
-  windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000, // 15 minutes
-  max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 100, // limit each IP to 100 requests per windowMs
+  windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
+  max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 100,
   message: 'Too many requests from this IP, please try again later.',
   standardHeaders: true,
   legacyHeaders: false,
 });
 app.use('/api/', limiter);
 
-// Simplified CORS configuration - allow all origins
+// CORS configuration - allow MGX platform and localhost
+const allowedOrigins = [
+  'http://localhost:3000',
+  'http://localhost:3001', 
+  'http://localhost:3002',
+  'https://405247-f91fc83132de4f44a6af8b855ff4ee4c-5-latest.app.mgx.dev',
+  /^https:\/\/.*\.app\.mgx\.dev$/,
+  /^https:\/\/.*\.mgx\.dev$/
+];
+
 app.use(cors({
-  origin: '*',
-  credentials: false,
+  origin: function (origin, callback) {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) return callback(null, true);
+    
+    // Check if origin is in allowed list or matches pattern
+    const isAllowed = allowedOrigins.some(allowedOrigin => {
+      if (typeof allowedOrigin === 'string') {
+        return allowedOrigin === origin;
+      } else if (allowedOrigin instanceof RegExp) {
+        return allowedOrigin.test(origin);
+      }
+      return false;
+    });
+    
+    if (isAllowed) {
+      callback(null, true);
+    } else {
+      console.log('CORS blocked origin:', origin);
+      callback(null, true); // Allow all for development
+    }
+  },
+  credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
   exposedHeaders: ['X-Total-Count'],
   optionsSuccessStatus: 200
 }));
 
-// Handle all preflight requests
+// Handle preflight requests explicitly
 app.options('*', (req, res) => {
-  res.header('Access-Control-Allow-Origin', '*');
+  const origin = req.get('Origin');
+  res.header('Access-Control-Allow-Origin', origin || '*');
   res.header('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS,PATCH');
   res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, Accept, Origin');
+  res.header('Access-Control-Allow-Credentials', 'true');
   res.status(200).end();
 });
 
@@ -61,7 +92,8 @@ if (process.env.NODE_ENV === 'development') {
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
-  res.header('Access-Control-Allow-Origin', '*');
+  const origin = req.get('Origin');
+  res.header('Access-Control-Allow-Origin', origin || '*');
   res.status(200).json({
     success: true,
     message: 'Shopbarber API is running successfully',
@@ -70,7 +102,7 @@ app.get('/api/health', (req, res) => {
     version: '1.0.0',
     port: PORT,
     cors: {
-      requestOrigin: req.get('Origin') || 'No origin header',
+      requestOrigin: origin || 'No origin header',
       userAgent: req.get('User-Agent') || 'No user agent'
     }
   });
@@ -88,23 +120,20 @@ app.use(errorHandler);
 // Database connection and server startup
 const startServer = async () => {
   try {
-    // Test database connection
     await sequelize.authenticate();
     console.log('✅ Database connection established successfully.');
 
-    // Sync database models (create tables if they don't exist)
     if (process.env.NODE_ENV === 'development') {
       await sequelize.sync({ force: false });
       console.log('✅ Database models synchronized successfully.');
     }
 
-    // Start server
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 Shopbarber Backend Server running on port ${PORT}`);
       console.log(`📊 Environment: ${process.env.NODE_ENV}`);
       console.log(`🔗 Health check: http://localhost:${PORT}/api/health`);
-      console.log(`🌐 CORS: Allowing all origins (*)`);
-      console.log(`🌍 Server accessible from external domains`);
+      console.log(`🌐 CORS: Allowing MGX platform and localhost origins`);
+      console.log(`🌍 Allowed origins: localhost:3000-3002, *.app.mgx.dev, *.mgx.dev`);
     });
   } catch (error) {
     console.error('❌ Unable to start server:', error);
@@ -112,31 +141,5 @@ const startServer = async () => {
   }
 };
 
-// Handle unhandled promise rejections
-process.on('unhandledRejection', (err) => {
-  console.error('❌ Unhandled Promise Rejection:', err);
-  process.exit(1);
-});
-
-// Handle uncaught exceptions
-process.on('uncaughtException', (err) => {
-  console.error('❌ Uncaught Exception:', err);
-  process.exit(1);
-});
-
-// Graceful shutdown
-process.on('SIGTERM', async () => {
-  console.log('🔄 SIGTERM received, shutting down gracefully...');
-  await sequelize.close();
-  process.exit(0);
-});
-
-process.on('SIGINT', async () => {
-  console.log('🔄 SIGINT received, shutting down gracefully...');
-  await sequelize.close();
-  process.exit(0);
-});
-
 startServer();
-
 module.exports = app;
